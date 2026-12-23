@@ -1,4 +1,7 @@
+import io
+
 import pytest
+from PIL import Image
 
 from app.guidance import EMERGENCY, rule_answer
 from app.main import distance_km
@@ -103,6 +106,37 @@ def test_assistant(client, citizen):
     assert body["source"] == "rules"
     assert body["answer"].startswith(EMERGENCY) and "higher ground" in body["answer"]
     assert "type of emergency" in rule_answer("hello")
+
+
+def test_repeated_wrong_logins_are_blocked(client, citizen):
+    citizen("asha")
+    wrong = {"username": "asha@example.com", "password": "wrong"}
+    assert [client.post("/api/login", data=wrong).status_code for _ in range(6)] == [401] * 5 + [429]
+    assert client.post("/api/login", data=wrong | {"password": "correct-horse"}).status_code == 429
+    citizen("ravi")
+    ravi = {"username": "ravi@example.com", "password": "correct-horse"}
+    assert client.post("/api/login", data=ravi).status_code == 200
+
+
+def test_photos_are_private_and_lose_their_location(client, citizen, officer):
+    asha, ravi, meena = citizen("asha"), citizen("ravi"), officer("meena")
+    url = f"/api/reports/{client.post('/api/reports', headers=asha, json=REPORT).json()['id']}"
+    image, exif = Image.new("RGB", (3000, 1000), "red"), Image.Exif()
+    exif.get_ifd(0x8825)[1] = "N"  # GPS block
+    exif[0x010E] = "secret note"
+    buffer = io.BytesIO()
+    image.save(buffer, "JPEG", exif=exif)
+    files = {"file": ("photo.jpg", buffer.getvalue())}
+
+    assert client.put(f"{url}/photo", headers=ravi, files=files).status_code == 404
+    assert client.put(f"{url}/photo", headers=meena, files=files).status_code == 403
+    assert client.put(f"{url}/photo", headers=asha, files=files).json()["has_photo"] is True
+    assert client.get(f"{url}/photo", headers=ravi).status_code == 404
+    saved = Image.open(io.BytesIO(client.get(f"{url}/photo", headers=meena).content))
+    assert saved.size == (1600, 533) and not saved.getexif()
+
+    assert client.put(f"{url}/photo", headers=asha, files={"file": ("x.jpg", b"nope")}).status_code == 422
+    assert client.delete(url, headers=asha).status_code == 204
 
 
 def test_distance():

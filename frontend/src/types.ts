@@ -16,6 +16,7 @@ export interface Report {
   description: string
   severity: string
   status: ReportStatus
+  has_photo: boolean
   latitude: number
   longitude: number
   created_at: string

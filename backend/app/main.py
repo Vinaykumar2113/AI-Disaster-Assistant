@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func, select
@@ -11,7 +11,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import config, guidance
-from .db import Alert, Base, Report, SessionLocal, Shelter, User, engine, get_db
+from .db import Alert, Base, Photo, Report, SessionLocal, Shelter, User, engine, get_db
+from .photos import MAX_BYTES, clean_photo
+from .ratelimit import check_login_allowed, clear_failures, record_failure
 from .schemas import (
     AlertIn, AlertOut, Answer, Question, Register, ReportIn, ReportOut, RoleUpdate, ShelterIn,
     ShelterOut, StatusUpdate, Token, UserOut,
@@ -71,10 +73,14 @@ def register(body: Register, db: Session = Depends(get_db)):
 
 
 @api.post("/login", response_model=Token, tags=["Accounts"])
-def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(User.email == form.username.lower()))
+def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    ip, email = request.client.host if request.client else "", form.username.lower()
+    check_login_allowed(ip, email)
+    user = db.scalar(select(User).where(User.email == email))
     if user is None or not verify_password(form.password, user.password_hash):
+        record_failure(ip, email)
         raise HTTPException(401, "Wrong email or password")
+    clear_failures(ip, email)
     return Token(access_token=create_token(user.id))
 
 
@@ -159,8 +165,33 @@ def delete_report(
 ):
     if user.role != "admin" and (report.user_id != user.id or report.status != "reported"):
         raise HTTPException(403, "Only your own reports can be deleted, and only before they are accepted")
+    if photo := db.get(Photo, report.id):
+        db.delete(photo)
+        db.flush()
     db.delete(report)
     db.commit()
+
+
+@api.put("/reports/{report_id}/photo", response_model=ReportOut, tags=["Reports"])
+def add_photo(
+    file: UploadFile, report: Report = Depends(visible_report),
+    user: User = Depends(current_user), db: Session = Depends(get_db),
+):
+    if report.user_id != user.id:
+        raise HTTPException(403, "Only the person who sent a report can add its photo")
+    data = clean_photo(file.file.read(MAX_BYTES + 1))
+    db.merge(Photo(report_id=report.id, data=data))
+    report.has_photo = True
+    db.commit()
+    return report
+
+
+@api.get("/reports/{report_id}/photo", tags=["Reports"])
+def get_photo(report: Report = Depends(visible_report), db: Session = Depends(get_db)):
+    photo = db.get(Photo, report.id)
+    if photo is None:
+        raise HTTPException(404, "This report has no photo")
+    return Response(photo.data, media_type="image/jpeg", headers={"Cache-Control": "private"})
 
 
 # --- Shelters ---

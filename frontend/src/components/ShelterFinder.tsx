@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, errorText, getPosition } from '../api'
+import ShelterMap from './ShelterMap'
 import type { Shelter } from '../types'
 
 const mapUrl = ({ latitude, longitude }: Shelter) =>
@@ -31,6 +32,7 @@ export default function ShelterFinder({ refresh = 0 }: { refresh?: number }) {
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {shelters.length === 0 && <p className="note">No shelters are listed.</p>}
+      <ShelterMap shelters={shelters} />
       <ul>
         {shelters.map((s) => (
           <li key={s.id}>

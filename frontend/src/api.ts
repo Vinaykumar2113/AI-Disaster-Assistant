@@ -14,12 +14,12 @@ export class ApiError extends Error {
 export const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'Something went wrong. Try again.'
 
-/** Call the API. Pass an object as `body` to send JSON, or URLSearchParams to send a form. */
+/** Call the API. Pass an object as `body` to send JSON, or URLSearchParams or FormData to send a form. */
 export async function api<T>(path: string, method = 'GET', body?: object): Promise<T> {
   const headers: Record<string, string> = {}
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
-  const isForm = body instanceof URLSearchParams
+  const isForm = body instanceof URLSearchParams || body instanceof FormData
   if (body && !isForm) headers['Content-Type'] = 'application/json'
 
   let response: Response
@@ -44,6 +44,14 @@ export async function api<T>(path: string, method = 'GET', body?: object): Promi
     throw new ApiError(message, response.status)
   }
   return data as T
+}
+
+export async function getPhoto(reportId: string): Promise<Blob> {
+  const response = await fetch(`/api/reports/${reportId}/photo`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  })
+  if (!response.ok) throw new ApiError('The photo could not be loaded.', response.status)
+  return response.blob()
 }
 
 export function getPosition(): Promise<{ latitude: number; longitude: number }> {

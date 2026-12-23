@@ -73,6 +73,7 @@ class ReportOut(Output, Location):
     description: str
     severity: Severity
     status: Status
+    has_photo: bool
     created_at: datetime
 
 

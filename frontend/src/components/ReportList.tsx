@@ -1,3 +1,4 @@
+import ReportPhoto from './ReportPhoto'
 import type { Report, ReportStatus, User } from '../types'
 
 const NEXT: Partial<Record<ReportStatus, [ReportStatus, string]>> = {
@@ -31,6 +32,7 @@ export default function ReportList({ reports, user, onMove, onDelete }: Props) {
               <span className={`tag ${report.severity}`}>{report.severity}</span>
             </div>
             <p>{report.description}</p>
+            {report.has_photo && <ReportPhoto reportId={report.id} />}
             <small>
               <span className="caps">{report.status.replace('_', ' ')}</span> ·{' '}
               {report.latitude}, {report.longitude} · {new Date(report.created_at).toLocaleString()}

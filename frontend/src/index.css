@@ -42,3 +42,5 @@ span.caps { display: inline-block; }
 .answer { white-space: pre-line; background: #eaf1fa; border-radius: 6px; padding: 14px; }
 .error { background: #fbe6e4; color: #7f1b15; padding: 10px 14px; border-radius: 6px; }
 .auth { max-width: 400px; margin: 10vh auto; padding: 0 20px; }
+.map { height: 260px; margin-top: 14px; border-radius: 6px; z-index: 0; }
+.photo { display: block; max-width: 100%; max-height: 260px; margin: 8px 0; border-radius: 6px; }

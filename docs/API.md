@@ -10,6 +10,8 @@ Every path starts with `/api`. Interactive docs are at `/docs` when the server i
 | GET | `/reports` | Logged in | Your reports; all reports for officers and admins |
 | GET | `/reports/{id}` | Owner, officer, admin | One report |
 | PUT | `/reports/{id}/status` | Officer, admin | Move to the next step |
+| PUT | `/reports/{id}/photo` | Owner | Add or replace the photo |
+| GET | `/reports/{id}/photo` | Owner, officer, admin | See the photo |
 | DELETE | `/reports/{id}` | Owner before it is accepted, admin | Delete a report |
 | GET | `/shelters` | Anyone | All shelters |
 | GET | `/shelters/nearby?latitude=&longitude=` | Anyone | Closest shelters with space |

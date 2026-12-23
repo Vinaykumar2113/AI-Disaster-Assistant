@@ -1,7 +1,9 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, Uuid, create_engine
+from sqlalchemy import (
+    Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, Uuid, create_engine,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from .config import DATABASE_URL
@@ -41,7 +43,16 @@ class Report(Base):
     longitude: Mapped[float] = mapped_column(Float)
     severity: Mapped[str] = mapped_column(String(10))
     status: Mapped[str] = mapped_column(String(15), default="reported", index=True)
+    has_photo: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Photo(Base):
+    """Kept apart from the report, so listing reports never loads image data."""
+
+    __tablename__ = "report_photos"
+    report_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("disaster_reports.id"), primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 class Shelter(Base):

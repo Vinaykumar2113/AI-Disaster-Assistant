@@ -68,6 +68,30 @@ export default function DashboardPage() {
     if (await change(path, 'POST', Object.fromEntries(new FormData(form)))) form.reset()
   }
 
+  async function sendReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    const photo = fields.get('photo')
+    fields.delete('photo')
+    setError('')
+    try {
+      const report = await api<Report>('/reports', 'POST', Object.fromEntries(fields))
+      form.reset()
+      if (photo instanceof File && photo.size > 0) {
+        const upload = new FormData()
+        upload.append('file', photo)
+        await api(`/reports/${report.id}/photo`, 'PUT', upload).catch((e) => {
+          throw new Error(`Your report was sent, but the photo was not. ${errorText(e)}`)
+        })
+      }
+    } catch (e) {
+      handleError(e)
+    } finally {
+      setVersion((v) => v + 1)
+    }
+  }
+
   if (!data) return <main className="page">{error ? <p className="error">{error}</p> : <p>Loading…</p>}</main>
   const { user, reports, alerts, analytics, users } = data
   const isStaff = user.role !== 'citizen'
@@ -108,7 +132,7 @@ export default function DashboardPage() {
             </section>
             <section>
               <h2>Report a disaster</h2>
-              <form onSubmit={(e) => submit(e, '/reports')}>
+              <form onSubmit={sendReport}>
                 <div className="pair">
                   <label>
                     Type
@@ -126,6 +150,10 @@ export default function DashboardPage() {
                 <label>
                   What do you see?
                   <textarea name="description" rows={3} minLength={5} maxLength={2000} required />
+                </label>
+                <label>
+                  Photo (optional)
+                  <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
                 </label>
                 <LocationFields />
                 <button>Send report</button>

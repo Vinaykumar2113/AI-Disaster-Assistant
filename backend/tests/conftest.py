@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.db import Base, engine
+from app import ratelimit
 from app.main import app
 
 
@@ -20,6 +21,7 @@ def headers(response):
 @pytest.fixture
 def client():
     Base.metadata.drop_all(engine)
+    ratelimit._failures.clear()
     with TestClient(app) as test_client:
         yield test_client
 

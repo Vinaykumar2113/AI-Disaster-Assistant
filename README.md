@@ -1,15 +1,19 @@
 # AI Disaster Response Assistant
 
+[![CI](https://github.com/Vinaykumar2113/AI-Disaster-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Vinaykumar2113/AI-Disaster-Assistant/actions/workflows/ci.yml)
+
 A web app for floods, earthquakes, cyclones, landslides and fires. People report what they see, find open shelters and get safety steps. Officers handle the reports and send alerts.
 
 > A learning project, not an emergency service. In danger, call your local emergency number (112 in India).
+
+![The admin dashboard, with report counts, a report with a photo, the assistant and alerts](docs/images/dashboard.png)
 
 ## What each role can do
 
 | Role | Can |
 | --- | --- |
-| Anyone | See alerts, all shelters and the nearest ones with space |
-| Citizen | Report disasters, follow their own reports, ask the safety assistant |
+| Anyone | See alerts, shelters on a map, and the nearest ones with space |
+| Citizen | Report disasters with a photo, follow their own reports, ask the safety assistant |
 | Officer | See all reports, accept them and move them to resolved, send alerts |
 | Admin | All of the above, plus manage shelters and user roles |
 
@@ -18,6 +22,8 @@ A web app for floods, earthquakes, cyclones, landslides and fires. People report
 - **Sign-up only creates citizens.** Roles are changed by an admin, and the first admin comes from environment variables.
 - **Reports move one step at a time:** reported, accepted, in progress, resolved. A row lock stops two officers accepting the same report.
 - **The assistant works without an LLM.** It has fixed advice for each disaster type. With an OpenAI key, a model words the answer from that advice. If the call fails, the fixed advice is shown.
+- **Photos lose their hidden data.** Each one is resized and saved again, which removes the GPS position phones add.
+- **Password guessing is slowed down.** Five wrong logins block that email and address for 15 minutes.
 - **The emergency number always comes first** in an answer, and is added by code.
 
 ## Run it
@@ -55,11 +61,10 @@ Run the tests with `pytest` in `backend`.
 
 ## Not built yet
 
-- Photo upload and image analysis
-- A map inside the app (shelters link to OpenStreetMap)
+- AI analysis of photos
 - Push or SMS alerts; users see new alerts when the page loads
-- A login rate limit, which is needed before hosting it publicly
+- Shared login limits: counts are kept in memory, so they work for one server process
 
 ## Stack
 
-React, TypeScript, Vite, Python, FastAPI, SQLAlchemy, PostgreSQL, OpenAI API, Docker
+React, TypeScript, Vite, Leaflet, Python, FastAPI, SQLAlchemy, PostgreSQL, OpenAI API, Docker
