@@ -109,5 +109,4 @@ Documentation and Interview Preparation
 
 ## Project Status
 
-Current Phase:
-Planning and Architecture Design
+The first version is built and tested. The README lists what is not built yet. It has not been deployed.
